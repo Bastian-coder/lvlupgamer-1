@@ -1,0 +1,23 @@
+package com.example.lvlupgamer.data.dao
+
+import androidx.room.Dao
+import androidx.room.Insert
+import androidx.room.OnConflictStrategy
+import androidx.room.Query
+import com.example.lvlupgamer.data.entities.UserEntity
+
+@Dao
+interface UserDao {
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    suspend fun insertUser(user: UserEntity): Long
+
+    @Query("SELECT * FROM users WHERE correo = :correo LIMIT 1")
+    suspend fun getUserByEmail(correo: String): UserEntity? // Para verificar si existe al registrar
+
+    @Query("SELECT * FROM users WHERE correo = :correo AND contrasena = :contrasena LIMIT 1")
+    suspend fun getUserByCredentials(correo: String, contrasena: String): UserEntity? // Para login
+
+    // Podrías añadir funciones para actualizar puntos, etc.
+    @Query("UPDATE users SET puntosLevelUp = puntosLevelUp + :points WHERE id = :userId")
+    suspend fun addPoints(userId: Int, points: Int)
+}
