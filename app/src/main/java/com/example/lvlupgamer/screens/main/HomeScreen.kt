@@ -3,14 +3,9 @@ package com.example.lvlupgamer.screens.main
 import android.annotation.SuppressLint
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.AccountCircle
-import androidx.compose.material.icons.filled.Home // Placeholder for Catalog
-import androidx.compose.material.icons.filled.Info // Placeholder for Support
-import androidx.compose.material.icons.filled.ShoppingCart
+import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
-import androidx.compose.material.icons.filled.Edit
-import androidx.compose.material.icons.filled.QrCodeScanner
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -18,59 +13,55 @@ import androidx.navigation.NavDestination.Companion.hierarchy
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.*
-import com.example.lvlupgamer.util.PreferencesManager // Importa PreferencesManager
-import com.example.lvlupgamer.viewModel.* // Importa todos tus ViewModels y el Factory
+import com.example.lvlupgamer.util.PreferencesManager
+import com.example.lvlupgamer.viewModel.*
+// Importación necesaria para la pantalla de Posts
+import com.example.lvlupgamer.ui.screen.PostScreen
 
-// Define las rutas internas de la Home
+// Definición de las secciones del menú inferior
 sealed class HomeSections(val route: String, val label: String, val icon: ImageVector) {
     object Catalog : HomeSections("catalog", "Catálogo", Icons.Filled.Home)
     object Cart : HomeSections("cart", "Carrito", Icons.Filled.ShoppingCart)
+    object Posts : HomeSections("posts", "Posts", Icons.Filled.List) // Nueva sección
     object Profile : HomeSections("profile", "Perfil", Icons.Filled.AccountCircle)
     object ProductManagement : HomeSections("product_management", "Productos", Icons.Filled.Edit)
     object Support : HomeSections("support", "Soporte", Icons.Filled.Info)
 }
 
-// Lista de secciones para la barra de navegación
 val homeSections = listOf(
     HomeSections.Catalog,
     HomeSections.Cart,
+    HomeSections.Posts, // Añadida al menú
     HomeSections.Profile,
     HomeSections.ProductManagement,
     HomeSections.Support
 )
 
-@SuppressLint("UnusedMaterial3ScaffoldPaddingParameter") // El padding se usa en el NavHost interno
+@SuppressLint("UnusedMaterial3ScaffoldPaddingParameter")
 @Composable
 fun HomeScreen(
-    factory: ViewModelFactory, // Recibe el Factory para crear ViewModels
-    preferencesManager: PreferencesManager, // Podría ser necesario para alguna lógica directa
-    mainNavController: NavHostController // El controlador principal para logout
+    factory: ViewModelFactory,
+    preferencesManager: PreferencesManager,
+    mainNavController: NavHostController
 ) {
-    // Controlador de navegación *interno* para las secciones de Home
     val homeNavController = rememberNavController()
+
     val catalogViewModel: CatalogViewModel = viewModel(factory = factory)
     val cartViewModel: CartViewModel = viewModel(factory = factory)
     val profileViewModel: ProfileViewModel = viewModel(factory = factory)
-    val productManagementViewModel : ProductManagementViewModel = viewModel(factory = factory)
-    // Añade instancias para EventMapViewModel y SupportViewModel si los creas y necesitan el factory
+    val productManagementViewModel: ProductManagementViewModel = viewModel(factory = factory)
+    val postViewModel: PostViewModel = viewModel()
 
     Scaffold(
-        // --- INICIO DE LA CORRECCIÓN ---
         floatingActionButton = {
             FloatingActionButton(
-                onClick = {
-                    // Navega a la pantalla que solicita el permiso de la cámara
-                    mainNavController.navigate("request_camera_permission")
-                }
+                onClick = { mainNavController.navigate("request_camera_permission") }
             ) {
-                Icon(
-                    imageVector = Icons.Default.QrCodeScanner,
-                    contentDescription = "Escanear QR de Compra"
-                )
+                Icon(imageVector = Icons.Default.QrCodeScanner, contentDescription = "Escanear QR")
             }
         },
-        // --- FIN DE LA CORRECCIÓN ---
         bottomBar = {
+            // Aquí llamamos a la función que estaba faltando
             BottomNavigationBar(navController = homeNavController)
         }
     ) { innerPadding ->
@@ -79,14 +70,15 @@ fun HomeScreen(
             startDestination = HomeSections.Catalog.route,
             modifier = Modifier.padding(innerPadding)
         ) {
-            // ... (todas tus rutas composable internas como catalog, cart, etc. se quedan igual)
             composable(HomeSections.Catalog.route) {
-                CatalogScreen(
-                    viewModel = catalogViewModel,
-                )
+                CatalogScreen(viewModel = catalogViewModel)
             }
             composable(HomeSections.Cart.route) {
                 CartScreen(viewModel = cartViewModel)
+            }
+            // Integración de la pantalla de Posts
+            composable(HomeSections.Posts.route) {
+                PostScreen(viewModel = postViewModel)
             }
             composable(HomeSections.Profile.route) {
                 ProfileScreen(

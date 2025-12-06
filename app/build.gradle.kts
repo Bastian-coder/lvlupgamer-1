@@ -84,11 +84,15 @@ dependencies {
     implementation("androidx.compose.material3:material3:1.4.0")
     implementation("androidx.compose.material:material-icons-extended:1.6.8")
 
-    //CameraX core library (para el acceso a la cámara)
-    implementation("androidx.camera:camera-core:1.3.1")
-    implementation("androidx.camera:camera-camera2:1.3.1")
-    implementation("androidx.camera:camera-lifecycle:1.3.1")
-    implementation("androidx.camera:camera-view:1.3.1")
+    // CameraX core library using the camera2 implementation
+    val camerax_version = "1.3.0"
+    implementation("androidx.camera:camera-core:${camerax_version}")
+    implementation("androidx.camera:camera-camera2:${camerax_version}")
+    implementation("androidx.camera:camera-lifecycle:${camerax_version}")
+    implementation("androidx.camera:camera-view:${camerax_version}")
+
+    // Iconos extendidos (si no los tenías ya)
+    implementation("androidx.compose.material:material-icons-extended:1.5.4")
 
     //ML Kit Barcode Scanning (para el procesamiento del código QR)
     implementation("com.google.mlkit:barcode-scanning:17.2.0")

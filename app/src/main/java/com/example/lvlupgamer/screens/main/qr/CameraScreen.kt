@@ -1,74 +1,59 @@
 package com.example.lvlupgamer.screens.main.qr
 
-import android.Manifest
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
+import android.content.Context
+import androidx.camera.core.CameraSelector
+import androidx.camera.core.Preview
+import androidx.camera.lifecycle.ProcessCameraProvider
+import androidx.camera.view.PreviewView
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.material3.Button
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.ui.unit.dp
-import com.google.accompanist.permissions.ExperimentalPermissionsApi
-import com.google.accompanist.permissions.isGranted
-import com.google.accompanist.permissions.rememberPermissionState
-import com.google.accompanist.permissions.shouldShowRationale
+import androidx.compose.ui.platform.LocalLifecycleOwner
+import androidx.compose.ui.viewinterop.AndroidView
+import androidx.core.content.ContextCompat
+import kotlin.coroutines.resume
+import kotlin.coroutines.suspendCoroutine
 
-// Este podría ser tu "MainScreen" o la pantalla previa al escáner QR
-@OptIn(ExperimentalPermissionsApi::class)
 @Composable
-fun MainScreen(
-    onNavigateToQrScanner: () -> Unit // Lambda para navegar a la siguiente pantalla
-) {
-    // 1. Recordamos el estado del permiso de la cámara
-    val cameraPermissionState = rememberPermissionState(
-        permission = Manifest.permission.CAMERA
-    )
+fun CameraScreen() {
+    val lifecycleOwner = LocalLifecycleOwner.current
     val context = LocalContext.current
 
-    Column(
-        modifier = Modifier.fillMaxSize(),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center
-    ) {
-        // 2. Verificamos el estado del permiso
-        if (cameraPermissionState.status.isGranted) {
-            // El permiso está concedido, puedes navegar directamente
-            Text("Permiso de cámara concedido.")
-            Button(onClick = onNavigateToQrScanner) {
-                Text("Abrir escáner QR")
-            }
-            // Opcionalmente, puedes invocar onNavigateToQrScanner() directamente
-            // si quieres navegar automáticamente al tener el permiso.
+    AndroidView(
+        factory = { ctx ->
+            val previewView = PreviewView(ctx)
+            val executor = ContextCompat.getMainExecutor(ctx)
 
-        } else {
-            // El permiso no está concedido, mostramos la lógica para solicitarlo
-            Column(
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                val textToShow = if (cameraPermissionState.status.shouldShowRationale) {
-                    // Si el usuario ya lo ha denegado antes, muestra una explicación
-                    "El acceso a la cámara es importante para escanear códigos QR. Por favor, concede el permiso."
-                } else {
-                    // Si es la primera vez, simplemente pide el permiso
-                    "Para usar el escáner de QR, necesitamos tu permiso para acceder a la cámara."
+            getCameraProvider(ctx) { cameraProvider ->
+                val preview = Preview.Builder().build().also {
+                    it.setSurfaceProvider(previewView.surfaceProvider)
                 }
 
-                Text(textToShow)
-                Button(onClick = { cameraPermissionState.launchPermissionRequest() }) {
-                    Text("Solicitar permiso")
+                val cameraSelector = CameraSelector.DEFAULT_BACK_CAMERA
+
+                try {
+                    cameraProvider.unbindAll()
+
+                    cameraProvider.bindToLifecycle(
+                        lifecycleOwner,
+                        cameraSelector,
+                        preview
+                    )
+                } catch (e: Exception) {
+                    e.printStackTrace()
                 }
             }
-        }
-    }
+            previewView
+        },
+        modifier = Modifier.fillMaxSize()
+    )
 }
 
-@Preview(showBackground = true)
-@Composable
-fun MainScreenPreview() {
-    MainScreen(onNavigateToQrScanner = {})
+private fun getCameraProvider(context: Context, onResult: (ProcessCameraProvider) -> Unit) {
+    val cameraProviderFuture = ProcessCameraProvider.getInstance(context)
+    cameraProviderFuture.addListener({
+        onResult(cameraProviderFuture.get())
+    }, ContextCompat.getMainExecutor(context))
 }
